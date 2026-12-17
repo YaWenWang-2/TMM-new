@@ -1,6 +1,6 @@
 # DEDBSR manuscript
 
-Current manuscript snapshot, synchronized on 2026-11-16.
+Manuscript snapshot for 2026-12-17.
 
 ## Overleaf
 
@@ -21,7 +21,7 @@ After changing files included by the main paper, compile `main.tex` first or use
 - `supplementary.tex`: supplementary material (7 pages in the supplied PDF).
 - `figures/` and `tables/`: all figures and table sources used by either document.
 - `references.bib`, `IEEEtran.cls`, `IEEEtran.bst`: bibliography and document style.
-- `preamble.tex`, `layout_spacing.tex`, `authors.tex`, `main_counters.tex`: shared settings.
+- `preamble_conf.tex`, `layout_spacing.tex`, `main_counters.tex` contain the shared settings.
 - `DEDBSR_main_latest.pdf` and `DEDBSR_supplementary_latest.pdf`: PDFs of this synchronized version.
 
 ## Local compilation

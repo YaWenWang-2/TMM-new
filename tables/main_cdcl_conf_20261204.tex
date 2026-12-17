@@ -1,0 +1,20 @@
+\begin{table*}[!t]
+\caption{Comparison with recent content-decoupled contrastive methods (CdCL-S/L~\cite{yuan2025cdcl}) for noise-free isotropic $\times4$ blind SR. \ours is evaluated with the archived full student checkpoint that serves as a reference for the control studies (4.54M registered parameters). $^{\dagger}$Profiled with THOP on a $180\times320$ LR input ($1\,\text{MAC}=1\,\text{op}$); unmarked complexity values are cited from~\cite{yuan2025cdcl}.}
+\label{tab:additional_cdcl}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.04}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcr|ccc|ccc|ccc|ccc}
+\toprule
+\multirow{2}{*}{Method} & \multirow{2}{*}{Params.} & \multirow{2}{*}{MACs (G)$\downarrow$} & \multicolumn{3}{c|}{Set5} & \multicolumn{3}{c|}{Set14} & \multicolumn{3}{c|}{B100} & \multicolumn{3}{c}{Urban100}\\
+& & & 1.2 & 2.4 & 3.6 & 1.2 & 2.4 & 3.6 & 1.2 & 2.4 & 3.6 & 1.2 & 2.4 & 3.6\\
+\midrule
+CdCL-S (TIP'25)~\cite{yuan2025cdcl} & 2.9M & 130.85$^{\dagger}$ & 32.48 & 32.23 & 31.04 & 28.79 & 28.64 & \second{27.73} & 27.73 & 27.63 & 27.00 & 26.36 & 26.06 & 25.20\\
+CdCL-L (TIP'25)~\cite{yuan2025cdcl} & 5.9M & 201.68\phantom{$^{\dagger}$} & \best{32.52} & \second{32.25} & \best{31.12} & \second{28.84} & \second{28.71} & \best{27.85} & \second{27.79} & \second{27.70} & \second{27.05} & \second{26.58} & \second{26.28} & \best{25.37}\\
+\midrule
+\textbf{DEDBSR (Ours)} & 4.5M & 245.59$^{\dagger}$ & \second{32.50} & \best{32.27} & \second{31.10} & \best{28.95} & \best{28.74} & 27.69 & \best{27.81} & \best{27.72} & \best{27.07} & \best{26.66} & \best{26.33} & \second{25.34}\\
+\bottomrule
+\end{tabular}}
+\end{table*}

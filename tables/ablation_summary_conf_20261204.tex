@@ -1,0 +1,39 @@
+\begin{table*}[!t]
+\begin{minipage}[t]{.485\textwidth}
+\centering
+\caption{Condition-propagation variants on the teacher branch after matched recovery from a shared checkpoint (30 epochs, 90,540 updates). Full and Nonrecurrent share identical parameter counts. Mean and U100 average 12 and 3 conditions, respectively.}
+\label{tab:shared_recovery}
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{lrrr}
+\toprule
+Condition Path & Mean PSNR & U100 PSNR & Mean SSIM\\
+\midrule
+\textbf{Full (Recurrent)} & \best{28.466} & \best{25.843} & \best{0.7932}\\
+Nonrecurrent & 28.230 & 25.319 & 0.7913\\
+One-shot & 28.216 & 25.299 & 0.7910\\
+Shared update & \second{28.440} & \second{25.785} & \second{0.7930}\\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{.485\textwidth}
+\centering
+\caption{Student initialization and generator adaptation controls. Each within-block pair shares an identical objective and training schedule. Mean and U100 average 12 and 3 conditions, respectively.}
+\label{tab:transfer_summary}
+\scriptsize
+\setlength{\tabcolsep}{4.8pt}
+\begin{tabular}{lrr}
+\toprule
+Student Configuration & Mean PSNR & U100 PSNR\\
+\midrule
+\multicolumn{3}{l}{\textit{GT-only supervision: generator initialization}}\\
+Random initialization (from scratch) & 28.430 & 25.940\\
+\textbf{Teacher initialization} & \best{28.504} & \best{26.129}\\
+\midrule
+\multicolumn{3}{l}{\textit{Full distillation: generator adaptation}}\\
+Frozen inherited generator & 28.257 & 25.585\\
+\textbf{Adapted generator (Full)} & \best{28.513} & \best{26.108}\\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{table*}

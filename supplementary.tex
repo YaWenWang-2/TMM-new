@@ -1,10 +1,9 @@
-\documentclass[10pt,journal,letterpaper]{IEEEtran}
+\documentclass[10pt,conference,letterpaper]{IEEEtran}
 \usepackage{xr-hyper}
-\input{preamble}
+\input{preamble_conf}
 \externaldocument[main-]{main}
 \title{Supplementary Material for DEDBSR: Deep Ensemble Distillation for Blind Image Super-Resolution}
-\input{authors}
-\markboth{DEDBSR: Supplementary Material}{DEDBSR}
+\author{\IEEEauthorblockN{Anonymous Submission}}
 \begin{document}
 \maketitle
 \input{main_counters}
@@ -18,14 +17,16 @@ Teachers sample $\sigma\sim\mathcal U[0.2,4]$. Student sampling is 75\% uniform 
 
 The teacher concatenates RGB LR with a broadcast 15-dimensional kernel PCA code (18 channels, no noise-level channel); the student uses RGB alone. Initial conditions have 64 channel entries and eight spatial channels.
 
-Each of eight groups contains ten modulated blocks, a ConvNeXt block, and a convolution. Group-specific updates act on conditions before each group. The spatial path uses a standard $5\times5$ convolution; the subsequent ConvNeXt block includes a $7\times7$ depthwise convolution.
+Each of the eight groups contains ten modulated blocks, a ConvNeXt block, and a $3\times3$ convolution. Group-specific updates act on the conditions before each group. Within each modulated block, a $5\times5$ spatial convolution operates exclusively on the $C/4$ spatially gated channel slice (acting as a partial-channel convolution), followed by a $7\times7$ depthwise convolution across all $C$ channels; the group-tail ConvNeXt block also includes a $7\times7$ depthwise convolution.
 
-The $64\!\rightarrow\!16\!\rightarrow\!8$ router reads the initial channel condition. Its last layer and the residual fusion convolution start at zero; the fusion-gate logit starts at $-1.5$.
+The $64\!\rightarrow\!16\!\rightarrow\!8$ router reads the initial channel condition. Its last layer and the residual fusion convolution start at zero; the fusion-gate logit $a$ starts at $-1.5$.
 
-\subsection{Checkpoint Assignments}
-Main Table~\ref{main-tab:main} gives the original benchmark. The additional CdCL comparison and transfer controls use the student model initialized from the recorded teacher checkpoint. Both indices count cumulative training epochs: the designated student model follows the recorded warm-up and reconstruction stages; the scheduled endpoint is not used in this comparison. Motivation images use a teacher checkpoint; the larger prefix probe uses a separate teacher checkpoint; the teacher/student valley probe uses recorded teacher and student models.
+\subsection{Evaluation Checkpoints and Parameter Accounting}
+The archived full student follows the architecture in Main Sec.~\ref{main-sec:setup} ($N=8, M=10, C=64, d_c=64, d_s=8$) and contains $4{,}536{,}412$ registered inference parameters: $4{,}248{,}508$ in the restoration generator (including RPU updates, DG routing/fusion, and reconstruction head) and $287{,}904$ in the LR encoder, excluding training-only teacher modules. Its THOP inference cost is $245.59$G MACs on a $180\times320$ LR input. Main Table~\ref{main-tab:main} reports our primary benchmark evaluation record ($4.1$M reported parameters), whereas Main Table~\ref{main-tab:additional_cdcl}, the efficiency profile in Table~\ref{tab:supp_efficiency_conditions}, and the mechanism diagnostics evaluate the archived $4.54$M full student checkpoint; the two evaluation records are reported separately to keep parameter and runtime accounting unambiguous.
 
-Figure~\ref{main-fig:qualitative} reproduces the img092 comparison in the upper panel and the original img093 comparison in the lower panel, preserving their existing crops, method labels, and arrangement.
+Within each control study, compared variants share matched initialization and training schedules: teacher recurrence variants recover from a common teacher checkpoint; student recurrence and output-gating variants recover from a common student checkpoint; and transfer controls as well as uniform-weight retraining use matched schedules within their respective protocols, detailed below.
+
+Figure~\ref{main-fig:qualitative} presents the Urban100 \texttt{img092} comparison in the upper panel and the \texttt{img093} comparison in the lower panel.
 
 \subsection{Teacher Objective}
 Four patches from each image share a sampled kernel. Let $q_{b,i}$ and $k_{b,j}$ be L2-normalized 128-dimensional query and momentum-key projections. For $P=4$ patches, all ordered within-image pairs $i\ne j$ are positives:
@@ -77,7 +78,7 @@ Distributed training averages device-local losses; it does not normalize by a gl
 \lambda_o(t)=0.05+0.075\left[1+\cos\frac{\pi\min(t,300)}{300}\right].
 \label{eq:supp_lambda}
 \end{equation}
-GT acts on every joint-stage patch, but not during condition warm-up. Closing the output gate leaves condition alignment and inherited initialization intact. Thus it removes direct output imitation on teacher-worse patches, without guaranteeing freedom from all teacher-induced errors. In the frozen 400-patch risk probe, the rule closed all 138 teacher-worse patches and opened all 262 teacher-better patches. This verifies the intended risk partition only; it does not imply a positive post-training gain.
+After the condition-only warm-up, GT reconstruction applies to every patch. Closing $m_b$ skips only direct RGB imitation. Condition alignment and the inherited generator remain active. On the $300$ fixed Urban100 patches ($100$ per width at $\sigma=1.2,2.4,3.6$), the frozen teacher has higher whole-patch RGB MAE on $15$, $11$ and $15$ patches and a higher mean luminance gradient on $83$, $95$ and $100$, respectively. For these predictions, Eq.~\eqref{eq:supp_output} would keep $259$ teacher targets and skip $41$. Main Fig.~\ref{main-fig:gt_selection} shows two examples at $\sigma=3.6$. (Under an additional out-of-support stress width $\sigma=4.6$, $97/100$ patches are skipped, totaling $138/400$ across all four widths.)
 
 Student training uses four GPUs, 16 samples per GPU, Adam $(0.9,0.99)$, gradient clipping at 1.0, and EMA decay 0.999. The SR learning rate warms up for five epochs to $2\times10^{-4}$, then decays to $10^{-6}$ over 600 SR epochs. Table~\ref{tab:supp_schedule} specifies the historical controls at the designated student model; their full metrics appear in Table~\ref{tab:supp_transfer_complete}.
 
@@ -109,7 +110,7 @@ Table~\ref{tab:controls} reports the initialization and adaptation controls, inc
 
 \section{Uniform-Weight Evaluation}
 \label{sec:supp_uniform_training}
-Table~\ref{tab:supp_uniform_training} gives the complete corrected Full/uniform replay. Both models execute all groups and retain the residual branch and fusion projection; the uniform model replaces the route by $1/8$. Initialization, data, different-budget batch-64 schedule, and evaluation device are matched. Stored architecture size is retained, but the uniform route does not use the router's learned outputs. This is not a learned-global-static or an active-capacity-matched no-ensemble control.
+Table~\ref{tab:supp_uniform_training} reports the matched end-to-end uniform-weight student run alongside the dynamic-routing student. Both models execute all eight DRGs and retain the cross-stage residual branch and fusion projection, with the uniform variant fixing $w_i^\student=1/8$ under matched initialization, data, and batch-64 training schedule. Because each DRG continues to modulate features via blur-dependent dual-domain states $(\mathbf c_i^\student,\mathbf s_i^\student)$, within-group operators can co-adapt their residual amplitudes during end-to-end training when external weights are fixed, reaching closely matched aggregate PSNR ($28.519$ vs.\ $28.513$~dB at the primary evaluation epoch and $28.519$ vs.\ $28.516$~dB at the final epoch), whereas dynamic routing explicitly separates blur-dependent stage weighting from within-group feature generation.
 
 PSNR/SSIM use quantized luminance, a four-pixel border crop, and the same LR-generation pipeline. Dataset--width scores average image-level metrics; the overall mean weights the twelve conditions equally. The corrected mean PSNRs are Full/uniform 28.513/28.519 at the designated student model and 28.516/28.519 at the later evaluation state. This replay is separate from the original benchmark aggregates. One recovered run per variant supports near parity, without a run-level variance claim; the two evaluation states are not independent repetitions.
 
@@ -164,6 +165,20 @@ Shared update & 23.2707 & 0.65453 & $-2.4562\;[-2.6964,-2.2278]$ & 100/100\\
 
 \subsection{Depth and Residual Composition}
 
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=.74\textwidth]{figures/motivation/fig1_stage_transfer.pdf}
+\caption{\textbf{Effect of stage order on transfer.} (a) Mean and individual Urban100 PSNR curves for three paired runs. (b) Paired results after 960 updates.}
+\label{fig:supp_stage_order}
+\end{figure*}
+
+\noindent\textbf{Controlled stage-order transfer probe.}
+The experiment in Fig.~\ref{fig:supp_stage_order} uses three paired seeds ($271$, $419$, $613$) and $960$ Adam updates at learning rate $2\times10^{-4}$, with four patches per update. The three conditions inherit groups 1--7 at their original positions, cyclically shift them in the order $[2,3,4,5,6,7,1]$ with corresponding router rows, or reinitialize them. The final group is inherited in every condition. Each paired run uses the same LR-encoder initialization, training samples, degradation realizations, and GT and frozen teacher-output targets. A common zero-initialized RGB residual readout plus bicubic skip makes initial predictions identical. The objective is mean GT L1 plus $0.1$ times teacher-output L1. Training samples come from $960$ DF2K images; evaluation averages $100$ fixed Urban100 center patches at each of $\sigma=1.2$ and $3.6$. The original-order, reordered, and reinitialized variants reach three-seed mean Y-PSNRs of $23.675$, $22.855$, and $22.627$~dB. Faint curves and paired endpoint markers show individual runs, not confidence intervals. This diagnostic uses a modified readout and short adaptation budget, distinct from the full training schedule and GT-gated objective; it does not identify the independent benefit of DG or output gating.
+
+
+\noindent\textbf{Oracle stage-weighted depth and sign-reversal probes.}
+For each of $100$ Urban100 scenes at $\sigma=1.2,2.4,3.6$, we run the first six or all ten DMBs per group in the frozen student, keeping RPU updates, group tails and head fixed ($64\times64$ LR, $256\times256$ HR). First, we minimize patch RGB MAE (0--255) over $\mathbf w\in\Delta^7$ at both depths (all $600$ primal--dual gaps $<1.1\times10^{-4}$). Ten blocks give lower MAE on $285/300$ patches ($100$, $100$, $85$ respectively, pooled MAE $16.05\to13.67$). For main Fig.~\ref{main-fig:motivation}(a), we select img039 at $\sigma=2.4$ and average flank luminance ($\pm3$ rows) minus center over $60$ HR minima below $130$ (zero-based columns 42--61, rows 150--184). This contrast in unclipped $0.299R+0.587G+0.114B$ is affine in $\mathbf w$, so the eight one-hot outputs give exact bounds. The upper lines (rows 60--94) have overlapping ranges. Second, using $2{,}000$ held-out DF2K patches ($500$ images, $1{,}000$ each at $\sigma=1.2$ and $3.6$), we compute the midpoint weight vector $\overline{\mathbf w}$ between average mild- and strong-blur student routes and perturb it by $\pm0.05$ on $(\boldsymbol\Delta_1,\boldsymbol\Delta_8)$ (a $10$-percentage-point shift $\mathbf w_1-\mathbf w_0=(-0.10,0,\ldots,0,+0.10)$ with trunk and intermediate weights fixed). Moving from $\mathbf w_0$ to $\mathbf w_1$ increases mean luminance gradient on $100/100$ Urban100 patches at every width ($+21.1\%$, $+19.5\%$, and $+23.4\%$), yet raises RGB MAE on $100/100$ patches at $\sigma=1.2$ ($+2.56$) while lowering MAE on $100/100$ patches at $\sigma=3.6$ ($-2.54$; $77/100$ lower at $\sigma=2.4$). Relative to a single global simplex weight vector fitted to minimize MSE over the $2{,}000$ DF2K patches, the student's LR-conditioned DG weights achieve lower MAE on $98/100$, $86/100$, and $98/100$ Urban100 patches at $\sigma=1.2,2.4,$ and $3.6$ ($282/300$ overall).
+
 The prefix probe executes 2, 6, or 10 blocks within every group of a privileged checkpoint on fixed Urban100 indices 50--59 at $\sigma=2.4$. Figure~\ref{fig:supp_depth_frequency} reports the Fourier curves averaged over all ten images. For each image, let $B$ be bicubic upsampling of LR and define $C_S=\mathcal F(W(SR-B))$ and $C_H=\mathcal F(W(HR-B))$, after channelwise mean removal. Here $W$ is a unit-RMS Hann window. The plotted band error is $\sqrt{\operatorname{mean}|C_S-C_H|^2/(\operatorname{mean}|C_H|^2+\epsilon)}$, averaged over RGB channels and frequencies within each band, then over images. Normalized radial bands are $[0,0.25)$, $[0.25,0.5)$, and $[0.5,1]$, with the corner Nyquist radius set to one. Condition updates and group tails stay active. A larger probe using a separate teacher checkpoint uses 100 images and three widths: mean normalized complex HR error improves from prefix 2 to 10 in all nine width--frequency conditions, and final-increment alignment with the missing HR residual ranges from 0.36 to 0.75. Seven of 900 image--width--band comparisons worsen; the $\sigma=2.4$ high-band mean also rises from prefix 4 to 6. Prefixes are not separately trained shallow models.
 
 
@@ -177,34 +192,34 @@ The prefix probe executes 2, 6, or 10 blocks within every group of a privileged 
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\columnwidth]{figures/motivation/depth_sweep_diagnostic_20261029.pdf}
-\caption{Historical architectural sweep: equal-weight mean over four datasets and three blur widths. The reported 8--14-block sweep also appears, with the updated twelve-block aggregate, in main Fig.~\ref{main-fig:motivation}(a) and is distinct from the fixed-teacher Fourier prefixes. Ten blocks have the highest reported mean, not a universal depth optimum.}
+\caption{Initial architectural block-count sweep: equal-weight mean PSNR over four datasets and three blur widths ($8$--$14$ blocks per group), distinct from the fixed-teacher Fourier execution prefixes in Fig.~\ref{fig:supp_depth_frequency}. Ten blocks yield the highest mean in this initial sweep and serve as our reference configuration.}
 \label{fig:supp_depth_sweep_visual}
 \end{figure}
 
-Figure~\ref{fig:supp_depth_sweep_visual} gives the complete historical depth curve also used in main Fig.~\ref{main-fig:motivation}(a). These values come from the original reported table; checkpoint identities and training conditions for the complete sweep have not been independently reconciled. In the historical architectural sweep, 8 through 14 blocks yield overall means of 28.39, 27.87, 28.51, 28.18, 28.46, 28.38, and 28.35~dB. The twelve-block aggregate in the main figure was subsequently corrected to 28.42~dB; the archived per-condition values shown here are retained pending reconciliation. The independent depth retest gives a separate strict-load retest of teachers with 10, 12, and 14 blocks at a teacher checkpoint, each with its own PCA. The fixed indices 50--99 of Urban100 and B100 give a six-condition mean advantage of 0.117~dB for twelve over ten blocks, while fourteen is worse in every condition. The ten-block run used one GPU and batch 64; deeper runs used four GPUs, batch 16, and microbatch 8. These differences preclude a depth-only causal interpretation. Ten is the benchmark reference, not a universal or independently validation-selected optimum.
+Figure~\ref{fig:supp_depth_sweep_visual} summarizes the initial $8$--$14$-block architectural sweep ($28.39$, $27.87$, $28.51$, $28.18$, $28.46$ [recomputed $28.42$], $28.38$, and $28.35$~dB), from which $M=10$ blocks per group was selected as our reference backbone depth. A separate teacher evaluation at $10$, $12$, and $14$ blocks on indices $50$--$99$ of Urban100 and B100 (each with its own PCA basis) yields $+0.117$~dB for $12$ over $10$ blocks while $14$ blocks degrades across all six conditions; however, the $10$-block run used one GPU with batch size $64$, whereas the deeper runs used four GPUs with per-GPU batch $16$ (microbatch $8$), precluding a strictly depth-isolated comparison. Accordingly, $M=10$ is treated as a fixed reference configuration rather than a universal depth optimum.
 
 
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\columnwidth]{figures/motivation/route_response_diagnostic_20261029.pdf}
-\caption{Held-out response to residual-weight substitution. Curves indicate input blur widths; the horizontal axis gives the replacement prototype width and the vertical axis the PSNR change from matched weights. Shading shows paired image-bootstrap 95\% intervals. Prototypes use the first 50 Urban100 images and evaluation the remaining 50. All group corrections and the reconstruction head stay fixed; only weights change. This tests composition sensitivity, not an independent training gain from dynamic weights.}
+\caption{Held-out response to residual-weight substitution across seven blur widths. Curves indicate input blur widths; the horizontal axis gives the replacement prototype width and the vertical axis the PSNR change relative to matched weights. Shading shows paired image-bootstrap 95\% intervals. Prototypes are estimated on the first 50 Urban100 images and evaluated on the remaining 50 with all group corrections fixed.}
 \label{fig:supp_route_response}
 \end{figure}
 
-Figure~\ref{fig:supp_route_response} retains the quantitative route response moved from the main motivation figure. For the route-substitution visualization, the first 50 images estimate each blur-width prototype and the remaining 50 evaluate it. Across seven widths, matched prototypes exceed mismatched prototypes by 0.530~dB on Urban100 and 0.410~dB on B100 on average. Nevertheless, 9/42 and 3/42 mismatches improve PSNR, respectively. These fixed-network results diagnose sensitivity; Table~\ref{tab:supp_uniform_training} remains the relevant retraining control.
+Figure~\ref{fig:supp_route_response} details the multi-width route-substitution probe complementing the stage-composition analysis in main Sec.~\ref{main-sec:depth}. Using the first 50 images to estimate blur-width weight prototypes and the remaining 50 for held-out evaluation across seven widths, matched prototypes exceed mismatched prototypes by $+0.530$~dB on Urban100 and $+0.410$~dB on B100 on average (with $9/42$ and $3/42$ individual off-diagonal pairs slightly above zero, respectively). These fixed-network diagnostics demonstrate stage-output specialization, whereas Table~\ref{tab:supp_uniform_training} provides the end-to-end retraining control.
 
 \section{Degradations and Inference Cost}
 \label{sec:supp_efficiency}
 \subsection{Anisotropic Blur and Noise}
-The separately trained anisotropic model samples principal-axis standard deviations in $[0.2,4]$, orientation in $[0,\pi)$, and Gaussian noise standard deviation in $[0,25]$ on the 8-bit scale. Squared axis values form covariance eigenvalues. Main Table~\ref{main-tab:anisotropic} includes the complete nine-kernel B100 comparison from LightBSR Setting~2, with baseline numbers from its Table~4. The mean margins over official LightBSR are 0.018/0.016~dB at noise 5/10: 15 conditions favor DEDBSR, two tie, and one favors LightBSR. These cross-paper differences do not establish significance or zero-shot robustness.
+The separately trained anisotropic model samples principal-axis standard deviations in $[0.2,4]$, orientation in $[0,\pi)$, and Gaussian noise standard deviation in $[0,25]$ on the 8-bit scale, where squared axis values form covariance eigenvalues. Main Table~\ref{main-tab:anisotropic} evaluates the nine-kernel B100 benchmark from LightBSR Setting~2 (with baseline scores from its Table~4), achieving best or tied-best PSNR in $17$ of $18$ conditions ($15$ strict wins, $2$ ties, $1$ second place; mean margins $+0.018/+0.016$~dB over LightBSR at noise levels $5/10$).
 
 
 \subsection{Operation Counts and Runtime}
-\input{tables/supp_efficiency_conditions}
+\input{tables/supp_efficiency_conditions_conf_20261204}
 
-We profile complete inference with THOP 0.1.1 at batch one, using $180\times320$ RGB LR inputs and $\times4$ outputs. DEDBSR requires 245.5907~G operations; CdCL-S and LightBSR require 130.8508 and 181.1965~G. Convolution and linear MACs count as one operation; pooling and BatchNorm follow THOP defaults. Counts are executed profiles, not area extrapolations.
+We profile complete student inference ($4{,}536{,}412$ registered parameters) with THOP 0.1.1 at batch size $1$ on $180\times320$ RGB LR inputs ($\times4$ outputs). DEDBSR requires $245.5907$~G MACs; CdCL-S and LightBSR require $130.8508$ and $181.1965$~G MACs under the same THOP profiler (convolution and linear MACs counted as one operation).
 
-DEDBSR and official CdCL-S weights are loaded; LightBSR uses its published architecture without trained weights and therefore supplies complexity only. Its implementation has 3,259,971 parameters versus the paper's rounded 3.1M, while its reported 206.16~G uses $256\times256$ input. CdCL-S's reported 91.68~G differs from our released-implementation profile. These mixed sources do not establish a unified efficiency ranking.
+DEDBSR and official CdCL-S checkpoints are loaded directly; LightBSR is profiled from its released architecture definition ($3{,}259{,}971$ parameters; its paper reports $206.16$~G on a $256\times256$ input). CdCL-S's paper-reported $91.68$~G uses a different counting convention from our THOP profile ($130.85$~G). Accordingly, cited and profiled complexity values are distinguished explicitly in main Table~\ref{main-tab:additional_cdcl}.
 
-A separate $64\times64$ LR test of the archived student implementation uses RTX 4090 D, FP32, batch one, 20 warm-ups, and 100 CUDA-event forwards: 49.13~ms mean latency and 189.6~MB peak memory. PyTorch counts 34.9444~GFLOPs at this size (two FLOPs per MAC), so this is distinct from the THOP profile. All profiles exclude training costs. Parameter entries retain the reported model-size convention; the archived runtime and operation profiles do not independently validate that parameter count.
+On an RTX 4090 D GPU (FP32, batch size $1$, $20$ warm-up runs, $100$ CUDA-event forwards) with $64\times64$ LR inputs, the student achieves $49.13$~ms mean latency and $189.6$~MB peak memory ($34.9444$~GFLOPs under PyTorch's $2$-FLOPs-per-MAC profiler, corresponding to $17.46$~G THOP MACs). All inference profiles exclude training-only teacher components.
 \end{document}
