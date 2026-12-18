@@ -34,9 +34,9 @@ We propose \textbf{DEDBSR}, a deep ensemble distillation framework that combines
 
 Our main contributions are as follows.
 \begin{itemize}
-\item We propose DEDBSR, which recurrently updates degradation cues and adapts the contributions of stage corrections to each input without altering sequential feature updates.
-\item We transfer the generator to an LR-only student through parameter inheritance and initial cue alignment. A GT-guided gate selects teacher outputs for patchwise distillation.
-\item We evaluate stage depth, aggregation, and transfer in controlled experiments. DEDBSR outperforms LightBSR by $0.08$--$0.16$~dB on Urban100 across three blur widths and matches or exceeds the best competing PSNR in $17$ of $18$ noisy anisotropic settings on B100.
+\item We propose DEDBSR, a deep ensemble distillation framework that transfers a teacher's multi-stage restoration process to an LR-only student via parameter inheritance, cue alignment, and GT-guided output distillation.
+\item We design two core modules: Degradation Recurrent Groups (DRGs) for cross-stage channel and spatial cue evolution, and Degradation-Guided Dynamic Weighting (DG) for input-adaptive stage-residual aggregation.
+\item Extensive experiments on standard isotropic and noisy anisotropic BSR benchmarks show that DEDBSR achieves state-of-the-art restoration performance with high parameter efficiency.
 \end{itemize}
 
 \section{Related Work}
