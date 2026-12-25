@@ -59,8 +59,8 @@ Pretrained diffusion models such as StableSR, DiffBIR, and SeeSR synthesize perc
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=\textwidth]{figures/DEDBSR_Fig2_v8_TimesNewRoman.pdf}
-\caption{\textbf{DEDBSR architecture and training.} The teacher encodes the LR image and blur kernel, and the student encodes the LR image alone. Gray dashed arrows indicate one-time parameter copies. The colored dashed arrows between branches denote alignment of the initial channel and spatial cues. In each DRG, (a) RPU-c and (b) RPU-s update the cues used by $M$ successive DMBs (d). DG (c) aggregates all eight stage corrections to refine $\mathbf f_8$. During joint training, GT supervises every patch. The student also imitates the teacher's output when the teacher has lower RGB error on that patch. Only the student is executed at inference.}
+\includegraphics[width=\textwidth]{figures/DEDBSR_Fig2_v7_TimesNewRoman.pdf}
+\caption{\textbf{DEDBSR architecture and training.} The teacher encodes the LR image and blur kernel, and the student encodes the LR image alone. The colored dashed arrows between branches denote alignment of the initial channel and spatial cues. In each DRG, (a) RPU-c and (b) RPU-s update the cues used by $M$ successive DMBs (d). DG (c) aggregates all eight stage corrections to refine $\mathbf f_8$. During joint training, GT supervises every patch. The student also imitates the teacher's output when the teacher has lower RGB error on that patch. Only the student is executed at inference.}
 \label{fig:architecture}
 \end{figure*}
 
